@@ -4,14 +4,14 @@
     "href": "index.html",
     "title": "Moneyball: from scoring to a decision",
     "section": "",
-    "text": "Enter your assigned seed to reveal the three exercises.\n\n  \n    Your assigned seed (1–10,000)\n    \n    Use the seed assigned to you. Reload to start over with a different seed.\n  \n  Generate my exercise data\n  \n\n\n\n\n\n\n\nNoteYour task · 15–20 minutes\n\n\n\nYou are an analyst advising a club before its next season. Use a simple scoring model, interpret its uncertainty, and keep future results out of your forecast. Each exercise starts fresh: replace the blanks, then click Run Code. Hints and solutions are available for practice.\nPython runs in your browser. The initial runtime download needs an internet connection; these exercises use only Python’s standard library and embedded, hypothetical teaching data. No sports API, account or Python installation is needed. This pilot does not collect grades or save your progress; copy your work before leaving the page."
+    "text": "Enter your assigned seed to reveal the ten exercises.\n\n  \n    Your assigned seed (1–10,000)\n    \n    Use the seed assigned to you. Reload to start over with a different seed.\n  \n  Generate my exercise data\n  \n\n\n\n\n\n\n\nNoteYour task · 30–40 minutes\n\n\n\nYou are an analyst advising a club before its next season. Use a simple scoring model, interpret its uncertainty, and keep future results out of your forecast. Each exercise starts fresh: replace the blanks, then click Run Code. Hints and solutions are available for practice.\nPython runs in your browser. The initial runtime download needs an internet connection; these exercises use only Python’s standard library and embedded, hypothetical teaching data. No sports API, account or Python installation is needed. This pilot does not collect grades or save your progress; copy your work before leaving the page."
   },
   {
     "objectID": "index.html#exercise-seed",
     "href": "index.html#exercise-seed",
     "title": "Moneyball: from scoring to a decision",
     "section": "",
-    "text": "Enter your assigned seed to reveal the three exercises.\n\n  \n    Your assigned seed (1–10,000)\n    \n    Use the seed assigned to you. Reload to start over with a different seed.\n  \n  Generate my exercise data\n  \n\n\n\n\n\n\n\nNoteYour task · 15–20 minutes\n\n\n\nYou are an analyst advising a club before its next season. Use a simple scoring model, interpret its uncertainty, and keep future results out of your forecast. Each exercise starts fresh: replace the blanks, then click Run Code. Hints and solutions are available for practice.\nPython runs in your browser. The initial runtime download needs an internet connection; these exercises use only Python’s standard library and embedded, hypothetical teaching data. No sports API, account or Python installation is needed. This pilot does not collect grades or save your progress; copy your work before leaving the page."
+    "text": "Enter your assigned seed to reveal the ten exercises.\n\n  \n    Your assigned seed (1–10,000)\n    \n    Use the seed assigned to you. Reload to start over with a different seed.\n  \n  Generate my exercise data\n  \n\n\n\n\n\n\n\nNoteYour task · 30–40 minutes\n\n\n\nYou are an analyst advising a club before its next season. Use a simple scoring model, interpret its uncertainty, and keep future results out of your forecast. Each exercise starts fresh: replace the blanks, then click Run Code. Hints and solutions are available for practice.\nPython runs in your browser. The initial runtime download needs an internet connection; these exercises use only Python’s standard library and embedded, hypothetical teaching data. No sports API, account or Python installation is needed. This pilot does not collect grades or save your progress; copy your work before leaving the page."
   },
   {
     "objectID": "index.html#turn-scoring-into-a-probability",
@@ -33,6 +33,55 @@
     "title": "Moneyball: from scoring to a decision",
     "section": "3. Keep postponed fixtures out of the past",
     "text": "3. Keep postponed fixtures out of the past\nNow move from baseball to football forecasting. You are making a forecast at the end of 1 January 2025. This small fixture list is hypothetical. The matchday-18 game was postponed until February; its matchday label does not make its result available in January.\nReturn a list of game IDs, in the order supplied, whose results were available on or before the cutoff. ISO dates (YYYY-MM-DD) can be compared directly as strings here.\n\n\n\n\n\n\n\n\n\nFilter on game[\"date\"] &lt;= cutoff. A condition based only on matchday would include a result that had not happened yet.\n\n\ntraining_ids = [\n    game[\"game_id\"] for game in fixtures if game[\"date\"] &lt;= cutoff\n]\ntraining_ids\nOnly fixtures played by the cutoff belong in training. A real pipeline should also check the time of the forecast and when the source published each result."
+  },
+  {
+    "objectID": "index.html#calculate-run-differential",
+    "href": "index.html#calculate-run-differential",
+    "title": "Moneyball: from scoring to a decision",
+    "section": "4. Calculate run differential",
+    "text": "4. Calculate run differential\nSubtract runs allowed from runs scored for your seeded club. Return the difference in runs.\n\n\n\n\n\n\n\n\nStart with the two season totals shown in Question 1.\n\n\nruns_scored - runs_allowed"
+  },
+  {
+    "objectID": "index.html#find-the-actual-winning-proportion",
+    "href": "index.html#find-the-actual-winning-proportion",
+    "title": "Moneyball: from scoring to a decision",
+    "section": "5. Find the actual winning proportion",
+    "text": "5. Find the actual winning proportion\nUsing the win count and games played from Question 2, calculate the observed win rate as a proportion.\n\n\n\n\n\n\n\n\nDivide wins by games played. Leave your answer between 0 and 1.\n\n\nactual_wins / games"
+  },
+  {
+    "objectID": "index.html#convert-the-model-rate-to-expected-wins",
+    "href": "index.html#convert-the-model-rate-to-expected-wins",
+    "title": "Moneyball: from scoring to a decision",
+    "section": "6. Convert the model rate to expected wins",
+    "text": "6. Convert the model rate to expected wins\nUse the supplied expected_win_pct and games to calculate expected wins. Keep the fractional part.\n\n\n\n\n\n\n\n\nMultiply the model’s win rate by the number of games.\n\n\nexpected_win_pct * games"
+  },
+  {
+    "objectID": "index.html#express-the-gap-in-percentage-points",
+    "href": "index.html#express-the-gap-in-percentage-points",
+    "title": "Moneyball: from scoring to a decision",
+    "section": "7. Express the gap in percentage points",
+    "text": "7. Express the gap in percentage points\nSubtract the expected win rate from the actual win rate, then express the difference in percentage points. For example, 0.60 minus 0.55 is 5 percentage points.\n\n\n\n\n\n\n\n\nCalculate the difference between the two proportions before scaling by 100.\n\n\n100 * (actual_wins / games - expected_win_pct)"
+  },
+  {
+    "objectID": "index.html#test-a-different-exponent",
+    "href": "index.html#test-a-different-exponent",
+    "title": "Moneyball: from scoring to a decision",
+    "section": "8. Test a different exponent",
+    "text": "8. Test a different exponent\nRecalculate the expected winning proportion using an exponent of 3 instead of 2. Use your original scoring totals.\n\n\n\n\n\n\n\n\nApply the new exponent to both scoring totals.\n\n\nruns_scored ** 3 / (runs_scored ** 3 + runs_allowed ** 3)"
+  },
+  {
+    "objectID": "index.html#model-the-value-of-preventing-runs",
+    "href": "index.html#model-the-value-of-preventing-runs",
+    "title": "Moneyball: from scoring to a decision",
+    "section": "9. Model the value of preventing runs",
+    "text": "9. Model the value of preventing runs\nSuppose the club allowed 25 fewer runs over the same season and scored the same number. With gamma = 2, how many extra expected wins does the model give? Return the new total minus the original total.\n\n\n\n\n\n\n\n\nRecalculate the win rate with fewer runs allowed. Multiply the change in rate by games played.\n\n\nnew_rate = runs_scored ** gamma / (\n    runs_scored ** gamma + (runs_allowed - 25) ** gamma\n)\ngames * (new_rate - expected_win_pct)"
+  },
+  {
+    "objectID": "index.html#identify-the-postponed-fixture",
+    "href": "index.html#identify-the-postponed-fixture",
+    "title": "Moneyball: from scoring to a decision",
+    "section": "10. Identify the postponed fixture",
+    "text": "10. Identify the postponed fixture\nLook at the fixtures in Question 3. Return the ID of the fixture labelled matchday 18 that was played after the cutoff. Return one string, including the seed prefix.\n\n\n\n\n\n\n\n\nTwo fixtures carry matchday 18. Compare their actual dates with the cutoff.\n\n\nfor game in fixtures:\n    if game[\"matchday\"] == 18 and game[\"date\"] &gt; cutoff:\n        answer = game[\"game_id\"]\nanswer"
   },
   {
     "objectID": "index.html#text-download",
