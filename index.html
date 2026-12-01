@@ -309,13 +309,75 @@ eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6ImN1
 </section>
 <section id="your-decision-briefing" class="level2">
 <h2 class="anchored" data-anchor-id="your-decision-briefing">Your decision briefing</h2>
-<p>Write three sentences in your own notes:</p>
+<p>Write a brief response to these questions:</p>
 <ol type="1">
 <li>What does the scoring model suggest?</li>
 <li>What does the seven-win difference fail to establish?</li>
 <li>Which check prevents a forecast from using future results?</li>
 </ol>
-<p>This is formative practice. Automatic feedback checks the numerical exercises; the decision briefing needs discussion and judgement.</p>
+<p>Enter your details to download a dated text file. If you enter your briefing, the file includes it. The download stays on your device.</p>
+<form id="moneyball-download" class="mb-4">
+  <div class="mb-3">
+    <label class="form-label" for="moneyball-first-name">First name</label>
+    <input class="form-control" id="moneyball-first-name" autocomplete="given-name" required="">
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="moneyball-last-name">Last name(s)</label>
+    <input class="form-control" id="moneyball-last-name" autocomplete="family-name" required="">
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="moneyball-briefing">Decision briefing (optional)</label>
+    <textarea class="form-control" id="moneyball-briefing" rows="4"></textarea>
+  </div>
+  <button class="btn btn-primary" type="submit">Download text file</button>
+</form>
+<script>
+(() => {
+  const form = document.getElementById("moneyball-download");
+  const firstName = document.getElementById("moneyball-first-name");
+  const lastName = document.getElementById("moneyball-last-name");
+  const briefing = document.getElementById("moneyball-briefing");
+  const dateFormat = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit"
+  });
+
+  for (const field of [firstName, lastName]) {
+    field.addEventListener("input", () => field.setCustomValidity(""));
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    for (const field of [firstName, lastName]) {
+      if (!field.value.trim()) {
+        field.setCustomValidity("Enter a name before downloading.");
+        field.reportValidity();
+        return;
+      }
+    }
+
+    const date = dateFormat.format(new Date());
+    const lines = [
+      "Sports Analytics — Moneyball",
+      "First name: " + firstName.value.trim(),
+      "Last name(s): " + lastName.value.trim(),
+      "Date (Madrid): " + date
+    ];
+    if (briefing.value.trim()) {
+      lines.push("", "Decision briefing", briefing.value.trim());
+    }
+
+    const file = new Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "moneyball-briefing-" + date + ".txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+})();
+</script>
 </section>
 <section id="continue-in-the-course" class="level2">
 <h2 class="anchored" data-anchor-id="continue-in-the-course">Continue in the course</h2>
