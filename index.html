@@ -158,10 +158,10 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#turn-scoring-into-a-probability" id="toc-turn-scoring-into-a-probability" class="nav-link active" data-scroll-target="#turn-scoring-into-a-probability">1. Turn scoring into a probability</a></li>
+  <li><a href="#text-download" id="toc-text-download" class="nav-link active" data-scroll-target="#text-download">Name and text download</a></li>
+  <li><a href="#turn-scoring-into-a-probability" id="toc-turn-scoring-into-a-probability" class="nav-link" data-scroll-target="#turn-scoring-into-a-probability">1. Turn scoring into a probability</a></li>
   <li><a href="#separate-a-model-discrepancy-from-a-causal-claim" id="toc-separate-a-model-discrepancy-from-a-causal-claim" class="nav-link" data-scroll-target="#separate-a-model-discrepancy-from-a-causal-claim">2. Separate a model discrepancy from a causal claim</a></li>
   <li><a href="#keep-postponed-fixtures-out-of-the-past" id="toc-keep-postponed-fixtures-out-of-the-past" class="nav-link" data-scroll-target="#keep-postponed-fixtures-out-of-the-past">3. Keep postponed fixtures out of the past</a></li>
-  <li><a href="#your-decision-briefing" id="toc-your-decision-briefing" class="nav-link" data-scroll-target="#your-decision-briefing">Your decision briefing</a></li>
   <li><a href="#continue-in-the-course" id="toc-continue-in-the-course" class="nav-link" data-scroll-target="#continue-in-the-course">Continue in the course</a></li>
   </ul>
 </nav>
@@ -194,6 +194,77 @@ window.Quarto = {
 </header>
 
 
+<section id="text-download" class="level2">
+<h2 class="anchored" data-anchor-id="text-download">Name and text download</h2>
+<p>Write a brief response to these questions:</p>
+<ol type="1">
+<li>What does the scoring model suggest?</li>
+<li>What does the seven-win difference fail to establish?</li>
+<li>Which check prevents a forecast from using future results?</li>
+</ol>
+<p>Enter your details to download a dated text file. If you enter your briefing, the file includes it. The download stays on your device.</p>
+<form id="moneyball-download" class="mb-4">
+  <div class="mb-3">
+    <label class="form-label" for="moneyball-first-name">First name</label>
+    <input class="form-control" id="moneyball-first-name" autocomplete="given-name" required="">
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="moneyball-last-name">Last name(s)</label>
+    <input class="form-control" id="moneyball-last-name" autocomplete="family-name" required="">
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="moneyball-briefing">Decision briefing (optional)</label>
+    <textarea class="form-control" id="moneyball-briefing" rows="4"></textarea>
+  </div>
+  <button class="btn btn-primary" type="submit">Download text file</button>
+</form>
+<script>
+(() => {
+  const form = document.getElementById("moneyball-download");
+  const firstName = document.getElementById("moneyball-first-name");
+  const lastName = document.getElementById("moneyball-last-name");
+  const briefing = document.getElementById("moneyball-briefing");
+  const dateFormat = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit"
+  });
+
+  for (const field of [firstName, lastName]) {
+    field.addEventListener("input", () => field.setCustomValidity(""));
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    for (const field of [firstName, lastName]) {
+      if (!field.value.trim()) {
+        field.setCustomValidity("Enter a name before downloading.");
+        field.reportValidity();
+        return;
+      }
+    }
+
+    const date = dateFormat.format(new Date());
+    const lines = [
+      "Sports Analytics — Moneyball",
+      "First name: " + firstName.value.trim(),
+      "Last name(s): " + lastName.value.trim(),
+      "Date (Madrid): " + date
+    ];
+    if (briefing.value.trim()) {
+      lines.push("", "Decision briefing", briefing.value.trim());
+    }
+
+    const file = new Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "moneyball-briefing-" + date + ".txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+})();
+</script>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -208,6 +279,7 @@ window.Quarto = {
 <p>Python runs in your browser. The initial runtime download needs an internet connection; these exercises use only Python’s standard library and embedded, <strong>hypothetical teaching data</strong>. No sports API, account or Python installation is needed. This pilot does not collect grades or save your progress; copy your work before leaving the page.</p>
 </div>
 </div>
+</section>
 <section id="turn-scoring-into-a-probability" class="level2">
 <h2 class="anchored" data-anchor-id="turn-scoring-into-a-probability">1. Turn scoring into a probability</h2>
 <p>The Pythagorean expectation relates runs scored, <span class="math inline">\(RS\)</span>, and runs allowed, <span class="math inline">\(RA\)</span>, to an estimated winning proportion:</p>
@@ -305,78 +377,6 @@ eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoiY3V0b2ZmIn0sImNvZGUi
 </div>
 <script type="exercise-check-cutoff-contents">
 eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6ImN1dG9mZiJ9LCJjb2RlIjoiY29ycmVjdCA9IGlzaW5zdGFuY2UocmVzdWx0LCBsaXN0KSBhbmQgcmVzdWx0ID09IFtcIkFcIiwgXCJCXCJdXG5pZiBjb3JyZWN0OlxuICAgIG1lc3NhZ2UgPSBcIkNvcnJlY3Q6IEEgYW5kIEIgd2VyZSBhdmFpbGFibGUuIEMgd2FzIHBvc3Rwb25lZCBhbmQgRCB3YXMgcGxheWVkIGFmdGVyIHRoZSBmb3JlY2FzdCBkYXRlLlwiXG5lbGlmIGlzaW5zdGFuY2UocmVzdWx0LCBsaXN0KSBhbmQgXCJDXCIgaW4gcmVzdWx0OlxuICAgIG1lc3NhZ2UgPSBcIkMgaXMgZnV0dXJlIGluZm9ybWF0aW9uOiBpdCBiZWxvbmdzIHRvIGFuIGVhcmxpZXIgcm91bmQgYnV0IHdhcyBub3QgcGxheWVkIHVudGlsIEZlYnJ1YXJ5LiBGaWx0ZXIgYnkgcGxheWluZyBkYXRlLlwiXG5lbHNlOlxuICAgIG1lc3NhZ2UgPSBcIlJldHVybiB0aGUgZ2FtZSBJRHMgYXMgYSBsaXN0IGluIHRoZWlyIG9yaWdpbmFsIG9yZGVyLCBpbmNsdWRpbmcgdGhlIGN1dG9mZiBkYXRlIGl0c2VsZi5cIlxue1wiY29ycmVjdFwiOiBjb3JyZWN0LCBcIm1lc3NhZ2VcIjogbWVzc2FnZX0ifQ==
-</script>
-</section>
-<section id="your-decision-briefing" class="level2">
-<h2 class="anchored" data-anchor-id="your-decision-briefing">Your decision briefing</h2>
-<p>Write a brief response to these questions:</p>
-<ol type="1">
-<li>What does the scoring model suggest?</li>
-<li>What does the seven-win difference fail to establish?</li>
-<li>Which check prevents a forecast from using future results?</li>
-</ol>
-<p>Enter your details to download a dated text file. If you enter your briefing, the file includes it. The download stays on your device.</p>
-<form id="moneyball-download" class="mb-4">
-  <div class="mb-3">
-    <label class="form-label" for="moneyball-first-name">First name</label>
-    <input class="form-control" id="moneyball-first-name" autocomplete="given-name" required="">
-  </div>
-  <div class="mb-3">
-    <label class="form-label" for="moneyball-last-name">Last name(s)</label>
-    <input class="form-control" id="moneyball-last-name" autocomplete="family-name" required="">
-  </div>
-  <div class="mb-3">
-    <label class="form-label" for="moneyball-briefing">Decision briefing (optional)</label>
-    <textarea class="form-control" id="moneyball-briefing" rows="4"></textarea>
-  </div>
-  <button class="btn btn-primary" type="submit">Download text file</button>
-</form>
-<script>
-(() => {
-  const form = document.getElementById("moneyball-download");
-  const firstName = document.getElementById("moneyball-first-name");
-  const lastName = document.getElementById("moneyball-last-name");
-  const briefing = document.getElementById("moneyball-briefing");
-  const dateFormat = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit"
-  });
-
-  for (const field of [firstName, lastName]) {
-    field.addEventListener("input", () => field.setCustomValidity(""));
-  }
-
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    for (const field of [firstName, lastName]) {
-      if (!field.value.trim()) {
-        field.setCustomValidity("Enter a name before downloading.");
-        field.reportValidity();
-        return;
-      }
-    }
-
-    const date = dateFormat.format(new Date());
-    const lines = [
-      "Sports Analytics — Moneyball",
-      "First name: " + firstName.value.trim(),
-      "Last name(s): " + lastName.value.trim(),
-      "Date (Madrid): " + date
-    ];
-    if (briefing.value.trim()) {
-      lines.push("", "Decision briefing", briefing.value.trim());
-    }
-
-    const file = new Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "moneyball-briefing-" + date + ".txt";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-})();
 </script>
 </section>
 <section id="continue-in-the-course" class="level2">

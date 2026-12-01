@@ -4,7 +4,14 @@
     "href": "index.html",
     "title": "Moneyball: from scoring to a decision",
     "section": "",
-    "text": "NoteYour task · 15–20 minutes\n\n\n\nYou are an analyst advising a club before its next season. Use a simple scoring model, interpret its uncertainty, and keep future results out of your forecast. Each exercise starts fresh: replace the blanks, then click Run Code. Hints and solutions are available for practice.\nPython runs in your browser. The initial runtime download needs an internet connection; these exercises use only Python’s standard library and embedded, hypothetical teaching data. No sports API, account or Python installation is needed. This pilot does not collect grades or save your progress; copy your work before leaving the page."
+    "text": "Write a brief response to these questions:\n\nWhat does the scoring model suggest?\nWhat does the seven-win difference fail to establish?\nWhich check prevents a forecast from using future results?\n\nEnter your details to download a dated text file. If you enter your briefing, the file includes it. The download stays on your device.\n\n  \n    First name\n    \n  \n  \n    Last name(s)\n    \n  \n  \n    Decision briefing (optional)\n    \n  \n  Download text file\n\n\n\n\n\n\n\n\nNoteYour task · 15–20 minutes\n\n\n\nYou are an analyst advising a club before its next season. Use a simple scoring model, interpret its uncertainty, and keep future results out of your forecast. Each exercise starts fresh: replace the blanks, then click Run Code. Hints and solutions are available for practice.\nPython runs in your browser. The initial runtime download needs an internet connection; these exercises use only Python’s standard library and embedded, hypothetical teaching data. No sports API, account or Python installation is needed. This pilot does not collect grades or save your progress; copy your work before leaving the page."
+  },
+  {
+    "objectID": "index.html#text-download",
+    "href": "index.html#text-download",
+    "title": "Moneyball: from scoring to a decision",
+    "section": "",
+    "text": "Write a brief response to these questions:\n\nWhat does the scoring model suggest?\nWhat does the seven-win difference fail to establish?\nWhich check prevents a forecast from using future results?\n\nEnter your details to download a dated text file. If you enter your briefing, the file includes it. The download stays on your device.\n\n  \n    First name\n    \n  \n  \n    Last name(s)\n    \n  \n  \n    Decision briefing (optional)\n    \n  \n  Download text file\n\n\n\n\n\n\n\n\nNoteYour task · 15–20 minutes\n\n\n\nYou are an analyst advising a club before its next season. Use a simple scoring model, interpret its uncertainty, and keep future results out of your forecast. Each exercise starts fresh: replace the blanks, then click Run Code. Hints and solutions are available for practice.\nPython runs in your browser. The initial runtime download needs an internet connection; these exercises use only Python’s standard library and embedded, hypothetical teaching data. No sports API, account or Python installation is needed. This pilot does not collect grades or save your progress; copy your work before leaving the page."
   },
   {
     "objectID": "index.html#turn-scoring-into-a-probability",
@@ -26,13 +33,6 @@
     "title": "Moneyball: from scoring to a decision",
     "section": "3. Keep postponed fixtures out of the past",
     "text": "3. Keep postponed fixtures out of the past\nNow move from baseball to football forecasting. You are making a forecast at the end of 1 January 2025. This small fixture list is hypothetical. The matchday-18 game was postponed until February; its matchday label does not make its result available in January.\nReturn a list of game IDs, in the order supplied, whose results were available on or before the cutoff. ISO dates (YYYY-MM-DD) can be compared directly as strings here.\n\n\n\n\n\n\n\n\nFilter on game[\"date\"] &lt;= cutoff. A condition based only on matchday would include a result that had not happened yet.\n\n\ntraining_ids = [\n    game[\"game_id\"] for game in fixtures if game[\"date\"] &lt;= cutoff\n]\ntraining_ids\nOnly A and B belong in training. A real pipeline should also check the time of the forecast and when the source published each result."
-  },
-  {
-    "objectID": "index.html#your-decision-briefing",
-    "href": "index.html#your-decision-briefing",
-    "title": "Moneyball: from scoring to a decision",
-    "section": "Your decision briefing",
-    "text": "Your decision briefing\nWrite a brief response to these questions:\n\nWhat does the scoring model suggest?\nWhat does the seven-win difference fail to establish?\nWhich check prevents a forecast from using future results?\n\nEnter your details to download a dated text file. If you enter your briefing, the file includes it. The download stays on your device.\n\n  \n    First name\n    \n  \n  \n    Last name(s)\n    \n  \n  \n    Decision briefing (optional)\n    \n  \n  Download text file"
   },
   {
     "objectID": "index.html#continue-in-the-course",
