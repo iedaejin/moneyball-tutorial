@@ -159,9 +159,6 @@ window.Quarto = {
    
   <ul>
   <li><a href="#text-download" id="toc-text-download" class="nav-link active" data-scroll-target="#text-download">Name and text download</a></li>
-  <li><a href="#turn-scoring-into-a-probability" id="toc-turn-scoring-into-a-probability" class="nav-link" data-scroll-target="#turn-scoring-into-a-probability">1. Turn scoring into a probability</a></li>
-  <li><a href="#separate-a-model-discrepancy-from-a-causal-claim" id="toc-separate-a-model-discrepancy-from-a-causal-claim" class="nav-link" data-scroll-target="#separate-a-model-discrepancy-from-a-causal-claim">2. Separate a model discrepancy from a causal claim</a></li>
-  <li><a href="#keep-postponed-fixtures-out-of-the-past" id="toc-keep-postponed-fixtures-out-of-the-past" class="nav-link" data-scroll-target="#keep-postponed-fixtures-out-of-the-past">3. Keep postponed fixtures out of the past</a></li>
   <li><a href="#continue-in-the-course" id="toc-continue-in-the-course" class="nav-link" data-scroll-target="#continue-in-the-course">Continue in the course</a></li>
   </ul>
 </nav>
@@ -199,11 +196,18 @@ window.Quarto = {
 <p>Write a brief response to these questions:</p>
 <ol type="1">
 <li>What does the scoring model suggest?</li>
-<li>What does the seven-win difference fail to establish?</li>
+<li>What does your club’s win difference tell you about the scoring model?</li>
 <li>Which check prevents a forecast from using future results?</li>
 </ol>
 <p>Run each exercise to check your answer, then return here to download a dated text file with your code, checked results and feedback. If you edit an answer after checking it, run it again before downloading. The file stays on your device.</p>
 <form id="moneyball-download" class="mb-4">
+  <div class="mb-3">
+    <label class="form-label" for="moneyball-seed">Your assigned seed (1–10,000)</label>
+    <input class="form-control" id="moneyball-seed" type="number" min="1" max="10000" step="1" required="" aria-describedby="moneyball-seed-help">
+    <div class="form-text" id="moneyball-seed-help">Use the seed assigned to you. Reload to start over with a different seed.</div>
+  </div>
+  <button class="btn btn-primary mb-3" id="moneyball-apply-seed" type="button">Generate my exercise data</button>
+  <p id="moneyball-seed-status" role="status"></p>
   <div class="mb-3">
     <label class="form-label" for="moneyball-first-name">First name</label>
     <input class="form-control" id="moneyball-first-name" autocomplete="given-name" required="">
@@ -224,6 +228,74 @@ window.Quarto = {
   const firstName = document.getElementById("moneyball-first-name");
   const lastName = document.getElementById("moneyball-last-name");
   const briefing = document.getElementById("moneyball-briefing");
+  const seedInput = document.getElementById("moneyball-seed");
+  const applySeed = document.getElementById("moneyball-apply-seed");
+  const seedStatus = document.getElementById("moneyball-seed-status");
+  let activeSeed;
+  let variant;
+
+  function generateVariant(seed) {
+    // Multiplication by 137 permutes the 10,000 available scoring pairs.
+    const pair = (seed * 137 + 2719) % 10000;
+    const runsScored = 650 + Math.floor(pair / 100);
+    const runsAllowed = 550 + pair % 100;
+    const games = 162;
+    const rate = runsScored ** 2 / (runsScored ** 2 + runsAllowed ** 2);
+    const actualWins = Math.round(games * rate) + 3 + seed % 8;
+    const cutoff = "2025-01-01";
+    const fixtures = [
+      {game_id: seed + "-A", matchday: 18, date: "2024-12-28"},
+      {game_id: seed + "-B", matchday: 19, date: cutoff},
+      {game_id: seed + "-C", matchday: 18, date: "2025-02-12"},
+      {game_id: seed + "-D", matchday: 20, date: "2025-01-04"}
+    ];
+    const order = seed % 4;
+    return {
+      runsScored, runsAllowed, games, actualWins, cutoff,
+      fixtures: fixtures.slice(order).concat(fixtures.slice(0, order))
+    };
+  }
+
+  applySeed.addEventListener("click", () => {
+    if (!seedInput.reportValidity() || activeSeed !== undefined) return;
+    const seed = seedInput.valueAsNumber;
+    const data = generateVariant(seed);
+    const scoring = [
+      "runs_scored = " + data.runsScored,
+      "runs_allowed = " + data.runsAllowed,
+      "gamma = 2"
+    ];
+    const setup = {
+      pythagorean: scoring,
+      residual: [
+        ...scoring,
+        "games = " + data.games,
+        "actual_wins = " + data.actualWins,
+        "expected_win_pct = runs_scored ** gamma / (runs_scored ** gamma + runs_allowed ** gamma)"
+      ],
+      cutoff: ["fixtures = " + JSON.stringify(data.fixtures), "cutoff = " + JSON.stringify(data.cutoff)]
+    };
+    for (const [label, lines] of Object.entries(setup)) {
+      const block = document.querySelector('script[type="exercise-setup-' + label + '-contents"]');
+      const payload = JSON.parse(atob(block.textContent));
+      payload.code = lines.join("\n");
+      block.textContent = btoa(JSON.stringify(payload));
+    }
+    activeSeed = seed;
+    variant = data;
+    seedInput.readOnly = true;
+    applySeed.disabled = true;
+    seedStatus.textContent = "Exercise data generated for seed " + seed + ".";
+    document.getElementById("moneyball-scoring-data").textContent =
+      "Your club scored " + data.runsScored + " runs and allowed " + data.runsAllowed + ".";
+    document.getElementById("moneyball-wins-data").textContent =
+      "Your club played " + data.games + " games and won " + data.actualWins + ".";
+    document.getElementById("moneyball-fixture-data").textContent = data.fixtures
+      .map(({game_id, matchday, date}) => game_id + "  |  Matchday " + matchday + "  |  " + date)
+      .join("\n");
+    document.getElementById("moneyball-seeded-exercises").classList.remove("d-none");
+  });
+
   const exercises = [
     ["pythagorean", "1. Expected win rate"],
     ["residual", "2. Difference between actual and expected wins"],
@@ -259,12 +331,24 @@ window.Quarto = {
       }
     }
 
+    if (activeSeed === undefined) {
+      seedStatus.textContent = "Generate your exercise data before downloading.";
+      applySeed.focus();
+      return;
+    }
+
     const date = dateFormat.format(new Date());
     const lines = [
       "Sports Analytics — Moneyball",
       "First name: " + firstName.value.trim(),
       "Last name(s): " + lastName.value.trim(),
-      "Date (Madrid): " + date
+      "Date (Madrid): " + date,
+      "Seed: " + activeSeed,
+      "Runs scored: " + variant.runsScored + " | Runs allowed: " + variant.runsAllowed,
+      "Games: " + variant.games + " | Actual wins: " + variant.actualWins,
+      "Forecast cutoff: " + variant.cutoff,
+      "Fixtures (ID, matchday, date):",
+      ...variant.fixtures.map(({game_id, matchday, date}) => game_id + ", " + matchday + ", " + date)
     ];
     const answers = exercises.map(([id, title]) => {
       const editor = editors.get(id);
@@ -292,7 +376,7 @@ window.Quarto = {
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "moneyball-answers-" + date + ".txt";
+    link.download = "moneyball-answers-" + activeSeed + "-" + date + ".txt";
     document.body.append(link);
     link.click();
     link.remove();
@@ -315,13 +399,16 @@ window.Quarto = {
 </div>
 </div>
 </section>
+<div id="moneyball-seeded-exercises" class="d-none">
 <section id="turn-scoring-into-a-probability" class="level2">
 <h2 class="anchored" data-anchor-id="turn-scoring-into-a-probability">1. Turn scoring into a probability</h2>
 <p>The Pythagorean expectation relates runs scored, <span class="math inline">\(RS\)</span>, and runs allowed, <span class="math inline">\(RA\)</span>, to an estimated winning proportion:</p>
 <p><span class="math display">\[\widehat{W\%}=\frac{RS^\gamma}{RS^\gamma+RA^\gamma}.\]</span></p>
-<p>For this exercise use <span class="math inline">\(\gamma=2\)</span>. Our hypothetical club scored 700 runs and allowed 650. Return its expected winning proportion as a number between 0 and 1. Python uses <code>**</code> for exponentiation.</p>
+<p>For this exercise use <span class="math inline">\(\gamma=2\)</span>. Return the expected winning proportion as a number between 0 and 1.</p>
+<p id="moneyball-scoring-data">
+</p>
 <script type="exercise-setup-pythagorean-contents">
-eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoicHl0aGFnb3JlYW4iLCJzZXR1cCI6dHJ1ZX0sImNvZGUiOiJydW5zX3Njb3JlZCA9IDcwMFxucnVuc19hbGxvd2VkID0gNjUwXG5nYW1tYSA9IDIifQ==
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoicHl0aGFnb3JlYW4iLCJzZXR1cCI6dHJ1ZX0sImNvZGUiOiIjIEV4ZXJjaXNlIGlucHV0cyBhcmUgc3VwcGxpZWQgYnkgdGhlIHBhZ2UgYWZ0ZXIgdGhlIHNlZWQgaXMgYXBwbGllZC4ifQ==
 </script>
 <div>
 <div id="pyodide-2" class="exercise-cell">
@@ -339,17 +426,19 @@ eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoicHl0aGFnb3JlYW4ifSwi
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    runs_scored <span class="op">**</span> gamma <span class="op">+</span> runs_allowed <span class="op">**</span> gamma</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>expected_win_pct</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The estimate is about 0.537, or 53.7%. It describes the scoring record under this model. Using full-season runs to explain that same season’s wins is not a preseason forecast.</p>
+<p>The estimate describes your club’s scoring record under this model. Using full-season runs to explain that same season’s wins is not a preseason forecast.</p>
 </div>
 <script type="exercise-check-pythagorean-contents">
-eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6InB5dGhhZ29yZWFuIn0sImNvZGUiOiJmcm9tIG1hdGggaW1wb3J0IGlzY2xvc2VcbmV4cGVjdGVkID0gNzAwICoqIDIgLyAoNzAwICoqIDIgKyA2NTAgKiogMilcbm51bWVyaWMgPSBpc2luc3RhbmNlKHJlc3VsdCwgKGludCwgZmxvYXQpKSBhbmQgbm90IGlzaW5zdGFuY2UocmVzdWx0LCBib29sKVxuY29ycmVjdCA9IG51bWVyaWMgYW5kIGlzY2xvc2UocmVzdWx0LCBleHBlY3RlZCwgcmVsX3RvbD0xZS00KVxuaWYgY29ycmVjdDpcbiAgICBtZXNzYWdlID0gXCJDb3JyZWN0OiBhYm91dCA1My43JS4gTW9yZSBydW5zIHNjb3JlZCB0aGFuIGFsbG93ZWQgZ2l2ZXMgYW4gZXN0aW1hdGUgYWJvdmUgNTAlLlwiXG5lbGlmIG51bWVyaWMgYW5kIHJlc3VsdCA+IDE6XG4gICAgbWVzc2FnZSA9IFwiUmV0dXJuIGEgcHJvcG9ydGlvbiBiZXR3ZWVuIDAgYW5kIDEsIHJhdGhlciB0aGFuIGEgcGVyY2VudGFnZSBvciBhIHJ1biB0b3RhbC5cIlxuZWxzZTpcbiAgICBtZXNzYWdlID0gXCJDaGVjayB0aGUgZXhwb25lbnQgYW5kIHRoZSBkZW5vbWluYXRvcjogUlMqKmdhbW1hICsgUkEqKmdhbW1hLiBSZXR1cm4gdGhlIGNhbGN1bGF0ZWQgbnVtYmVyIG9uIHRoZSBsYXN0IGxpbmUuXCJcbntcImNvcnJlY3RcIjogY29ycmVjdCwgXCJtZXNzYWdlXCI6IG1lc3NhZ2V9In0=
+eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6InB5dGhhZ29yZWFuIn0sImNvZGUiOiJmcm9tIG1hdGggaW1wb3J0IGlzY2xvc2VcbmV4cGVjdGVkID0gc29sdXRpb25cbm51bWVyaWMgPSBpc2luc3RhbmNlKHJlc3VsdCwgKGludCwgZmxvYXQpKSBhbmQgbm90IGlzaW5zdGFuY2UocmVzdWx0LCBib29sKVxuY29ycmVjdCA9IG51bWVyaWMgYW5kIGlzY2xvc2UocmVzdWx0LCBleHBlY3RlZCwgcmVsX3RvbD0xZS00KVxuaWYgY29ycmVjdDpcbiAgICBtZXNzYWdlID0gZlwiQ29ycmVjdDoge2V4cGVjdGVkOi4yJX0gZXhwZWN0ZWQgd2lucyBmb3IgeW91ciBzY29yaW5nIHJlY29yZC5cIlxuZWxpZiBudW1lcmljIGFuZCByZXN1bHQgPiAxOlxuICAgIG1lc3NhZ2UgPSBcIlJldHVybiBhIHByb3BvcnRpb24gYmV0d2VlbiAwIGFuZCAxLCByYXRoZXIgdGhhbiBhIHBlcmNlbnRhZ2Ugb3IgYSBydW4gdG90YWwuXCJcbmVsc2U6XG4gICAgbWVzc2FnZSA9IFwiQ2hlY2sgdGhlIGV4cG9uZW50IGFuZCB0aGUgZGVub21pbmF0b3I6IFJTKipnYW1tYSArIFJBKipnYW1tYS4gUmV0dXJuIHRoZSBjYWxjdWxhdGVkIG51bWJlciBvbiB0aGUgbGFzdCBsaW5lLlwiXG57XCJjb3JyZWN0XCI6IGNvcnJlY3QsIFwibWVzc2FnZVwiOiBtZXNzYWdlfSJ9
 </script>
 </section>
 <section id="separate-a-model-discrepancy-from-a-causal-claim" class="level2">
 <h2 class="anchored" data-anchor-id="separate-a-model-discrepancy-from-a-causal-claim">2. Separate a model discrepancy from a causal claim</h2>
-<p>The club played 162 games and actually won 94. Compute <strong>actual wins minus expected wins</strong>, using the same model. Return the difference as a number; keep full precision until you display the result.</p>
+<p>Compute <strong>actual wins minus expected wins</strong>, using the same model. Keep full precision until you display the result.</p>
+<p id="moneyball-wins-data">
+</p>
 <script type="exercise-setup-residual-contents">
-eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoicmVzaWR1YWwiLCJzZXR1cCI6dHJ1ZX0sImNvZGUiOiJnYW1lcyA9IDE2MlxuYWN0dWFsX3dpbnMgPSA5NFxuZXhwZWN0ZWRfd2luX3BjdCA9IDcwMCAqKiAyIC8gKDcwMCAqKiAyICsgNjUwICoqIDIpIn0=
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoicmVzaWR1YWwiLCJzZXR1cCI6dHJ1ZX0sImNvZGUiOiIjIEV4ZXJjaXNlIGlucHV0cyBhcmUgc3VwcGxpZWQgYnkgdGhlIHBhZ2UgYWZ0ZXIgdGhlIHNlZWQgaXMgYXBwbGllZC4ifQ==
 </script>
 <div>
 <div id="pyodide-5" class="exercise-cell">
@@ -366,10 +455,10 @@ eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoicmVzaWR1YWwifSwiY29k
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>expected_wins <span class="op">=</span> games <span class="op">*</span> expected_win_pct</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>win_difference <span class="op">=</span> actual_wins <span class="op">-</span> expected_wins</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>win_difference</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The difference is approximately +7.01 wins. It is a discrepancy from a model, not proof of luck, coaching quality or repeatable clutch skill.</p>
+<p>The difference measures a discrepancy from the model. Assess possible causes using separate evidence.</p>
 </div>
 <script type="exercise-check-residual-contents">
-eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6InJlc2lkdWFsIn0sImNvZGUiOiJmcm9tIG1hdGggaW1wb3J0IGlzY2xvc2VcbmV4cGVjdGVkID0gOTQgLSAxNjIgKiAoNzAwICoqIDIgLyAoNzAwICoqIDIgKyA2NTAgKiogMikpXG5udW1lcmljID0gaXNpbnN0YW5jZShyZXN1bHQsIChpbnQsIGZsb2F0KSkgYW5kIG5vdCBpc2luc3RhbmNlKHJlc3VsdCwgYm9vbClcbmNvcnJlY3QgPSBudW1lcmljIGFuZCBpc2Nsb3NlKHJlc3VsdCwgZXhwZWN0ZWQsIGFic190b2w9MC4wMilcbmlmIGNvcnJlY3Q6XG4gICAgbWVzc2FnZSA9IFwiQ29ycmVjdC4gVGhlIGNsdWIgd29uIGFib3V0IHNldmVuIG1vcmUgZ2FtZXMgdGhhbiBpdHMgc2NvcmluZyByZWNvcmQgcHJlZGljdHMuIFRoYXQgZGlmZmVyZW5jZSBhbG9uZSBkb2VzIG5vdCBpZGVudGlmeSBpdHMgY2F1c2UuXCJcbmVsaWYgbnVtZXJpYyBhbmQgaXNjbG9zZShyZXN1bHQsIC1leHBlY3RlZCwgYWJzX3RvbD0wLjAyKTpcbiAgICBtZXNzYWdlID0gXCJZb3VyIHN1YnRyYWN0aW9uIGlzIHJldmVyc2VkLiBUaGUgcXVlc3Rpb24gYXNrcyBmb3IgYWN0dWFsIG1pbnVzIGV4cGVjdGVkIHdpbnMuXCJcbmVsc2U6XG4gICAgbWVzc2FnZSA9IFwiTXVsdGlwbHkgdGhlIGV4cGVjdGVkIHdpbm5pbmcgcHJvcG9ydGlvbiBieSAxNjIsIHRoZW4gc3VidHJhY3QgZXhwZWN0ZWQgd2lucyBmcm9tIDk0LiBBdm9pZCByb3VuZGluZyB0aGUgcHJvYmFiaWxpdHkgZmlyc3QuXCJcbntcImNvcnJlY3RcIjogY29ycmVjdCwgXCJtZXNzYWdlXCI6IG1lc3NhZ2V9In0=
+eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6InJlc2lkdWFsIn0sImNvZGUiOiJmcm9tIG1hdGggaW1wb3J0IGlzY2xvc2VcbmV4cGVjdGVkID0gc29sdXRpb25cbm51bWVyaWMgPSBpc2luc3RhbmNlKHJlc3VsdCwgKGludCwgZmxvYXQpKSBhbmQgbm90IGlzaW5zdGFuY2UocmVzdWx0LCBib29sKVxuY29ycmVjdCA9IG51bWVyaWMgYW5kIGlzY2xvc2UocmVzdWx0LCBleHBlY3RlZCwgYWJzX3RvbD0wLjAyKVxuaWYgY29ycmVjdDpcbiAgICBtZXNzYWdlID0gZlwiQ29ycmVjdDoge2V4cGVjdGVkOisuMmZ9IHdpbnMgcmVsYXRpdmUgdG8gdGhlIHNjb3JpbmcgbW9kZWwuIFRoZSBnYXAgYWxvbmUgZG9lcyBub3QgaWRlbnRpZnkgaXRzIGNhdXNlLlwiXG5lbGlmIG51bWVyaWMgYW5kIGlzY2xvc2UocmVzdWx0LCAtZXhwZWN0ZWQsIGFic190b2w9MC4wMik6XG4gICAgbWVzc2FnZSA9IFwiWW91ciBzdWJ0cmFjdGlvbiBpcyByZXZlcnNlZC4gVGhlIHF1ZXN0aW9uIGFza3MgZm9yIGFjdHVhbCBtaW51cyBleHBlY3RlZCB3aW5zLlwiXG5lbHNlOlxuICAgIG1lc3NhZ2UgPSBcIk11bHRpcGx5IHRoZSBleHBlY3RlZCB3aW5uaW5nIHByb3BvcnRpb24gYnkgZ2FtZXMgcGxheWVkLCB0aGVuIHN1YnRyYWN0IHRoYXQgcmVzdWx0IGZyb20gYWN0dWFsIHdpbnMuIEF2b2lkIHJvdW5kaW5nIGZpcnN0LlwiXG57XCJjb3JyZWN0XCI6IGNvcnJlY3QsIFwibWVzc2FnZVwiOiBtZXNzYWdlfSJ9
 </script>
 <div class="callout callout-style-default callout-important callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -381,7 +470,7 @@ eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6InJl
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Would you budget for another seven wins above the model next year? Name one additional source of evidence that could change your answer. Keep a model’s residual separate from an explanation of what caused it.</p>
+<p>Would you budget for another season with the same gap above the model? Name one additional source of evidence that could change your answer. Keep a model’s residual separate from an explanation of what caused it.</p>
 </div>
 </div>
 </section>
@@ -389,8 +478,9 @@ eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6InJl
 <h2 class="anchored" data-anchor-id="keep-postponed-fixtures-out-of-the-past">3. Keep postponed fixtures out of the past</h2>
 <p>Now move from baseball to football forecasting. You are making a forecast at the end of <strong>1 January 2025</strong>. This small fixture list is hypothetical. The matchday-18 game was postponed until February; its matchday label does not make its result available in January.</p>
 <p>Return a <strong>list of game IDs</strong>, in the order supplied, whose results were available on or before the cutoff. ISO dates (<code>YYYY-MM-DD</code>) can be compared directly as strings here.</p>
+<pre id="moneyball-fixture-data"></pre>
 <script type="exercise-setup-cutoff-contents">
-eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoiY3V0b2ZmIiwic2V0dXAiOnRydWV9LCJjb2RlIjoiZml4dHVyZXMgPSBbXG4gICAge1wiZ2FtZV9pZFwiOiBcIkFcIiwgXCJtYXRjaGRheVwiOiAxOCwgXCJkYXRlXCI6IFwiMjAyNC0xMi0yOFwifSxcbiAgICB7XCJnYW1lX2lkXCI6IFwiQlwiLCBcIm1hdGNoZGF5XCI6IDE5LCBcImRhdGVcIjogXCIyMDI1LTAxLTAxXCJ9LFxuICAgIHtcImdhbWVfaWRcIjogXCJDXCIsIFwibWF0Y2hkYXlcIjogMTgsIFwiZGF0ZVwiOiBcIjIwMjUtMDItMTJcIn0sXG4gICAge1wiZ2FtZV9pZFwiOiBcIkRcIiwgXCJtYXRjaGRheVwiOiAyMCwgXCJkYXRlXCI6IFwiMjAyNS0wMS0wNFwifSxcbl1cbmN1dG9mZiA9IFwiMjAyNS0wMS0wMVwiIn0=
+eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoiY3V0b2ZmIiwic2V0dXAiOnRydWV9LCJjb2RlIjoiIyBFeGVyY2lzZSBpbnB1dHMgYXJlIHN1cHBsaWVkIGJ5IHRoZSBwYWdlIGFmdGVyIHRoZSBzZWVkIGlzIGFwcGxpZWQuIn0=
 </script>
 <div>
 <div id="pyodide-8" class="exercise-cell">
@@ -408,12 +498,14 @@ eyJhdHRyIjp7ImVkaXQiOnRydWUsImV2YWwiOnRydWUsImV4ZXJjaXNlIjoiY3V0b2ZmIn0sImNvZGUi
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    game[<span class="st">"game_id"</span>] <span class="cf">for</span> game <span class="kw">in</span> fixtures <span class="cf">if</span> game[<span class="st">"date"</span>] <span class="op">&lt;=</span> cutoff</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>]</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>training_ids</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Only A and B belong in training. A real pipeline should also check the time of the forecast and when the source published each result.</p>
+<p>Only fixtures played by the cutoff belong in training. A real pipeline should also check the time of the forecast and when the source published each result.</p>
 </div>
 <script type="exercise-check-cutoff-contents">
-eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6ImN1dG9mZiJ9LCJjb2RlIjoiY29ycmVjdCA9IGlzaW5zdGFuY2UocmVzdWx0LCBsaXN0KSBhbmQgcmVzdWx0ID09IFtcIkFcIiwgXCJCXCJdXG5pZiBjb3JyZWN0OlxuICAgIG1lc3NhZ2UgPSBcIkNvcnJlY3Q6IEEgYW5kIEIgd2VyZSBhdmFpbGFibGUuIEMgd2FzIHBvc3Rwb25lZCBhbmQgRCB3YXMgcGxheWVkIGFmdGVyIHRoZSBmb3JlY2FzdCBkYXRlLlwiXG5lbGlmIGlzaW5zdGFuY2UocmVzdWx0LCBsaXN0KSBhbmQgXCJDXCIgaW4gcmVzdWx0OlxuICAgIG1lc3NhZ2UgPSBcIkMgaXMgZnV0dXJlIGluZm9ybWF0aW9uOiBpdCBiZWxvbmdzIHRvIGFuIGVhcmxpZXIgcm91bmQgYnV0IHdhcyBub3QgcGxheWVkIHVudGlsIEZlYnJ1YXJ5LiBGaWx0ZXIgYnkgcGxheWluZyBkYXRlLlwiXG5lbHNlOlxuICAgIG1lc3NhZ2UgPSBcIlJldHVybiB0aGUgZ2FtZSBJRHMgYXMgYSBsaXN0IGluIHRoZWlyIG9yaWdpbmFsIG9yZGVyLCBpbmNsdWRpbmcgdGhlIGN1dG9mZiBkYXRlIGl0c2VsZi5cIlxue1wiY29ycmVjdFwiOiBjb3JyZWN0LCBcIm1lc3NhZ2VcIjogbWVzc2FnZX0ifQ==
+eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6ImN1dG9mZiJ9LCJjb2RlIjoiY29ycmVjdCA9IGlzaW5zdGFuY2UocmVzdWx0LCBsaXN0KSBhbmQgcmVzdWx0ID09IHNvbHV0aW9uXG5pZiBjb3JyZWN0OlxuICAgIG1lc3NhZ2UgPSBcIkNvcnJlY3Q6IHRob3NlIGZpeHR1cmVzIHdlcmUgcGxheWVkIGJ5IHRoZSBjdXRvZmYsIGluIHRoZSBzdXBwbGllZCBvcmRlci5cIlxuZWxpZiBpc2luc3RhbmNlKHJlc3VsdCwgbGlzdCkgYW5kIGFueShnYW1lIG5vdCBpbiBzb2x1dGlvbiBmb3IgZ2FtZSBpbiByZXN1bHQpOlxuICAgIG1lc3NhZ2UgPSBcIkF0IGxlYXN0IG9uZSBnYW1lIHdhcyB1bmF2YWlsYWJsZSBhdCB0aGUgY3V0b2ZmLiBGaWx0ZXIgYnkgcGxheWluZyBkYXRlLlwiXG5lbHNlOlxuICAgIG1lc3NhZ2UgPSBcIlJldHVybiB0aGUgZ2FtZSBJRHMgYXMgYSBsaXN0IGluIHRoZWlyIG9yaWdpbmFsIG9yZGVyLCBpbmNsdWRpbmcgdGhlIGN1dG9mZiBkYXRlIGl0c2VsZi5cIlxue1wiY29ycmVjdFwiOiBjb3JyZWN0LCBcIm1lc3NhZ2VcIjogbWVzc2FnZX0ifQ==
 </script>
 </section>
+</div>
+<p><a href="#text-download">Return to download your checked answers</a></p>
 <section id="continue-in-the-course" class="level2">
 <h2 class="anchored" data-anchor-id="continue-in-the-course">Continue in the course</h2>
 <p>Use <code>labs/lab01_moneyball.ipynb</code> for the complete real-data Moneyball analysis, and <code>labs/lab07_predicting_outcomes.ipynb</code> for the date-cutoff forecasting model. The tutorial deliberately keeps its datasets small; the full notebooks remain the place for data collection, model fitting and extended analysis.</p>
