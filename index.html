@@ -443,8 +443,9 @@ eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6ImN1
     grades.set(detail.exercise, detail);
   });
 
-  const dateFormat = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit"
+  const timestampFormat = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
   });
 
   for (const field of [firstName, lastName]) {
@@ -467,12 +468,14 @@ eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6ImN1
       return;
     }
 
-    const date = dateFormat.format(new Date());
+    const downloadId = crypto.randomUUID();
+    const timestamp = timestampFormat.format(new Date());
     const lines = [
       "Sports Analytics — Moneyball",
       "First name: " + firstName.value.trim(),
       "Last name(s): " + lastName.value.trim(),
-      "Date (Madrid): " + date,
+      "Download ID: " + downloadId,
+      "Date and time (Madrid): " + timestamp,
       "Seed: " + activeSeed,
       "Runs scored: " + variant.runsScored + " | Runs allowed: " + variant.runsAllowed,
       "Games: " + variant.games + " | Actual wins: " + variant.actualWins,
@@ -506,7 +509,8 @@ eyJhdHRyIjp7ImNoZWNrIjp0cnVlLCJlZGl0Ijp0cnVlLCJldmFsIjp0cnVlLCJleGVyY2lzZSI6ImN1
     const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "moneyball-answers-" + activeSeed + "-" + date + ".txt";
+    const filenameTimestamp = timestamp.replace(" ", "T").replaceAll(":", "-");
+    link.download = "moneyball-answers-" + activeSeed + "-" + filenameTimestamp + "-" + downloadId + ".txt";
     document.body.append(link);
     link.click();
     link.remove();
